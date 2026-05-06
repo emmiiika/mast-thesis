@@ -905,12 +905,12 @@ class Scoring:
         if includeWristTrajectory:
             userWrist0, userWrist1 = self._extractWristTrajectory(self.webcamAnnotation)
             refWrist0, refWrist1 = self._extractWristTrajectory(self.referenceAnnotation)
-            minLen = min(len(userWrist0), len(refWrist0))
-            if minLen > 2:
+
+            # There must be at least 3 frames to compute deltas
+            if len(userWrist0) > 2 and len(refWrist0) > 2:
                 wristHandWeights = handWeights
 
-                # Convert absolute positions to per-frame displacement vectors so the
-                # comparison measures movement pattern, not screen location.
+                # Function to compute deltas for the entire sequence
                 def toDeltas(traj):
                     deltas = []
                     for i in range(1, len(traj)):
@@ -921,11 +921,11 @@ class Scoring:
                             deltas.append(None)
                     return deltas
 
-                uDelta0 = toDeltas(userWrist0[:minLen])
-                uDelta1 = toDeltas(userWrist1[:minLen])
-                rDelta0 = toDeltas(refWrist0[:minLen])
-                rDelta1 = toDeltas(refWrist1[:minLen])
-                deltaLen = len(uDelta0)  # minLen - 1
+                uDelta0 = toDeltas(userWrist0)
+                uDelta1 = toDeltas(userWrist1)
+                rDelta0 = toDeltas(refWrist0)
+                rDelta1 = toDeltas(refWrist1)
+                deltaLen = min(len(uDelta0), len(rDelta0))
 
                 def toArr(pt):
                     return pt.reshape(1, 3) if pt is not None else None
@@ -942,6 +942,7 @@ class Scoring:
                     w = wristHandWeights[wristHandIdx]
                     if w <= 0:
                         continue
+                    # Align according to the shortest sequence
                     pairs = [(u, r) for u, r in zip(uDelta, rDelta) if u is not None and r is not None]
                     if pairs:
                         dists = [np.linalg.norm(u - r) for u, r in pairs]
