@@ -1,4 +1,5 @@
-mediapipe
-opencv
-numpy
-pyside6
+mediapipe==0.10.21
+opencv-python==4.13.0.92
+numpy==2.2.6
+PySide6==6.10.2
+matplotlib==3.10.7
